@@ -21,7 +21,7 @@ class LoraPresets:
     NUDE_TRIGGER_WORDS: Final[List[str]] = ["totally nude"]
     WEIGHTTYPE_TRIGGER_WORDS: Final[List[str]] = ["curvy", "chubby", "plump", "big belly"]
     MATUREFEMALE_TRIGGER_WORDS: Final[List[str]] = ["mature female", "thick arms", "thick lips", "bimbo"]
-    HEELS_TRIGGER_WORDS: Final[List[str]] = ["th0ngh33ls, nail polish, high heels, thong platform heels"]
+    HEELS_TRIGGER_WORDS: Final[List[str]] = ["opentoeNYX, opentoe high heels, sandals"]
     FULLBODY_TRIGGER_WORDS: Final[List[str]] = ["full body, standing"]
     SIMPLEBG_TRIGGER_WORDS: Final[List[str]] = ["simple background"]
     HANDS_FIXER_TRIGGER_WORDS: Final[List[str]] = ["perfect hand", "detailed hand"]
