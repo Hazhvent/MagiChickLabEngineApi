@@ -98,6 +98,16 @@ class SettingsConstants:
     IMAGE_MODE_RGB: Final[str] = "RGB"
     TEXT_ENCODING_UTF8: Final[str] = "utf-8"
 
+    # --- Atributos y Métodos de Imagen (PIL) y Servicios ---
+    IMAGE_ATTR_SIZE: Final[str] = "size"
+    IMAGE_ATTR_RESIZE: Final[str] = "resize"
+    IMAGE_RESAMPLE_LANCZOS: Final[str] = "LANCZOS"
+    FILE_MANAGER_METHOD_GET_RESOURCE_PATH: Final[str] = "get_resource_path"
+
+    # --- Campos Opcionales de Dimensiones en Request ---
+    FIELD_UPSCALE_WIDTH: Final[str] = "upscale_width"
+    FIELD_UPSCALE_HEIGHT: Final[str] = "upscale_height"
+
     # --- Prefijos para Orientación y Nombres de Archivo ---
     PREFIX_LANDSCAPE: Final[str] = "h"
     PREFIX_PORTRAIT: Final[str] = "v"
@@ -163,3 +173,15 @@ class SettingsConstants:
     FILENAME_SEPARATOR: Final[str] = "-"
     PROMPT_SEPARATOR: Final[str] = ", "
     RECURSIVE_SEARCH_PATTERN: Final[str] = "**/*"
+
+    # --- Configuración de Upscale y Reescalado ---
+    DEFAULT_UPSCALE_WIDTH: Final[int] = 1600
+    DEFAULT_UPSCALE_HEIGHT: Final[int] = 896
+    DEFAULT_UPSCALE_SIZE: Final[Tuple[int, int]] = (
+        DEFAULT_UPSCALE_WIDTH,
+        DEFAULT_UPSCALE_HEIGHT,
+    )
+    RESOLUTION_MULTIPLE_STEP: Final[int] = 64
+    DEFAULT_UPSCALE_DENOISING_STRENGTH: Final[float] = 0.35
+    UPSCALE_RESAMPLE_FILTER: Final[str] = "lanczos"
+    PIPELINE_TYPE_UPSCALE: Final[str] = "upscale"

@@ -21,8 +21,35 @@ class RecipeManager(IRecipeManager):
         return self._build_single_flow_recipe(request, is_landscape=request.is_landscape)
 
     def build_from_update(self, request: UpdateImageRequest) -> GenerationRecipe:
-        """Construye la receta para Img2Img global a partir de UpdateImageRequest."""
-        return self._build_single_flow_recipe(request, is_landscape=request.is_landscape)
+        """Construye la receta para upscale (1600x896 por defecto) + Img2Img global."""
+        steps, cfg = self._resolve_numeric_parameters(request.steps_quantity, request.cfg_scale)
+
+        full_prompt = self._prompt_processor.generate_single_prompt(
+            user_prompt=request.prompt,
+            is_nude=request.is_nude,
+            has_overweight=request.has_overweight,
+            selected_weight_type=(
+                request.overweight_type
+                if request.has_overweight
+                else SettingsConstants.SPACE_BLANK_PLACEHOLDER
+            ),
+            is_mature=request.is_mature,
+            is_fullbody=request.is_fullbody,
+            is_heels=request.is_heels,
+            is_simplebg=request.is_simplebg,
+            is_retro=request.is_retro,
+            fix_hands=request.fix_hands
+        )
+
+        return GenerationRecipe(
+            prompt=full_prompt,
+            negative_prompt=self._get_default_negative(),
+            seed=self._resolve_seed(request.seed),
+            width=SettingsConstants.DEFAULT_UPSCALE_WIDTH,
+            height=SettingsConstants.DEFAULT_UPSCALE_HEIGHT,
+            steps=steps,
+            cfg_scale=cfg
+        )
 
     def build_stress_test_recipes(self, request: SingleImageRequest) -> List[GenerationRecipe]:
         """
@@ -74,7 +101,11 @@ class RecipeManager(IRecipeManager):
             user_prompt=request.prompt,
             is_nude=request.is_nude,
             has_overweight=request.has_overweight,
-            selected_weight_type=request.overweight_type if request.has_overweight else SettingsConstants.SPACE_BLANK_PLACEHOLDER,
+            selected_weight_type=(
+                request.overweight_type
+                if request.has_overweight
+                else SettingsConstants.SPACE_BLANK_PLACEHOLDER
+            ),
             is_mature=request.is_mature,
             is_fullbody=request.is_fullbody,
             is_heels=request.is_heels,

@@ -1,3 +1,4 @@
+from dataclasses import replace
 import time
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -82,18 +83,24 @@ class ImageGenerator(IImageGenerator):
         model_path: str,
         init_image: Optional[Any] = None
     ) -> Tuple[GenerationTaskResponse, Any]:
-        """Aplica una transformación Img2Img global sobre la imagen base según el prompt y denoising_strength."""
+        """Adapta el reescalado (1600x896 o 896x1600) según la proporción de entrada y luego aplica Img2Img."""
         start_time = time.time()
         self._clear_cuda_cache()
 
         source_image = init_image if init_image is not None else self._load_init_image(request.init_image)
-        is_landscape = request.is_landscape
-
         recipe = self._recipe_manager.build_from_update(request)
-        target_size = (recipe.width, recipe.height)
 
-        if hasattr(source_image, "size") and hasattr(source_image, "resize") and source_image.size != target_size:
-            source_image = source_image.resize(target_size, Image.Resampling.LANCZOS)
+        upscaled_size = self._resolve_adaptive_upscale_size(source_image)
+        upscale_width, upscale_height = upscaled_size
+
+        has_size = hasattr(source_image, SC.IMAGE_ATTR_SIZE)
+        has_resize = hasattr(source_image, SC.IMAGE_ATTR_RESIZE)
+        resample_filter = getattr(Image.Resampling, SC.IMAGE_RESAMPLE_LANCZOS)
+        if has_size and has_resize and source_image.size != upscaled_size:
+            source_image = source_image.resize(upscaled_size, resample_filter)
+
+        recipe = replace(recipe, width=upscale_width, height=upscale_height)
+        is_landscape = upscale_width >= upscale_height
 
         resolved_loras_config, adapter_names = self._resolve_active_loras_from_modifiers(request)
         self._manage_engine_lifecycle(model_path, resolved_loras_config, pipeline_type=SC.PIPELINE_TYPE_IMG2IMG)
@@ -121,6 +128,7 @@ class ImageGenerator(IImageGenerator):
             start_time=start_time,
             active_loras=adapter_names
         )
+        self._clear_cuda_cache()
         return response_metadata, output.images[0]
 
     async def generate_overweight_stress_test(
@@ -232,11 +240,20 @@ class ImageGenerator(IImageGenerator):
     def _clear_cuda_cache(self) -> None:
         self._engine_builder.clear_gpu_memory()
 
+    def _resolve_adaptive_upscale_size(self, source_image: Any) -> Tuple[int, int]:
+        """Retorna (896, 1600) si source_image es vertical y (1600, 896) si es horizontal."""
+        if hasattr(source_image, SC.IMAGE_ATTR_SIZE):
+            size = getattr(source_image, SC.IMAGE_ATTR_SIZE)
+            if len(size) == 2 and int(size[0]) < int(size[1]):
+                return (SC.DEFAULT_UPSCALE_HEIGHT, SC.DEFAULT_UPSCALE_WIDTH)
+        return (SC.DEFAULT_UPSCALE_WIDTH, SC.DEFAULT_UPSCALE_HEIGHT)
+
     def _load_init_image(self, image_ref: str) -> Image.Image:
         """Carga y normaliza a RGB la imagen base desde ruta o gestor de archivos."""
         resolved_path = image_ref
-        if hasattr(self._file_manager, "get_resource_path"):
-            candidate = self._file_manager.get_resource_path(image_ref)
+        if hasattr(self._file_manager, SC.FILE_MANAGER_METHOD_GET_RESOURCE_PATH):
+            get_resource_path = getattr(self._file_manager, SC.FILE_MANAGER_METHOD_GET_RESOURCE_PATH)
+            candidate = get_resource_path(image_ref)
             if not isinstance(candidate, bool) and candidate:
                 resolved_path = str(candidate)
 

@@ -21,6 +21,9 @@ class ErrorMessages:
     INVALID_LORA_STRENGTH: Final[str] = "La fuerza del LoRA debe estar entre {min} y {max}. Recibido: {value}"
     INVALID_OVERWEIGHT_TYPE: Final[str] = "El tipo de sobrepeso proporcionado no es válido. Opciones permitidas: {options}. Recibido: {value}"
     INVALID_DENOISING_RANGE: Final[str] = "El denoising strength debe estar entre {min} y {max}. Recibido: {value}"
+    INVALID_UPSCALE_DIMENSIONS: Final[str] = (
+        "Las dimensiones de upscale ({width}x{height}) deben ser múltiplos de {step}."
+    )
     REQUIRED_IMAGE_PATH: Final[str] = "La ruta del campo '{field}' es obligatoria y no puede ser nula."
     EMPTY_IMAGE_PATH: Final[str] = "La ruta del campo '{field}' no puede estar vacía ni contener solo espacios en blanco."
     INIT_IMAGE_NOT_FOUND: Final[str] = "La imagen original ('init_image') no existe en la ruta física especificada: {path}"

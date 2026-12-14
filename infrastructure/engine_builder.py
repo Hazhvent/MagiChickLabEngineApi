@@ -130,7 +130,7 @@ class EngineBuilder(IEngineBuilder):
         pipe.unet.to(memory_format=torch.channels_last)
         pipe.vae.to(memory_format=torch.channels_last)
 
-        # Evita picos de VRAM al decodificar resoluciones altas (768x1344) en el VAE
+        # Evita picos de VRAM al decodificar resoluciones altas en el VAE
         pipe.enable_vae_slicing()
         pipe.enable_vae_tiling()
 
