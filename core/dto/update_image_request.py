@@ -44,16 +44,66 @@ class UpdateImageRequest(BaseModel):
         le=VC.MAX_CFG_SCALE
     )
 
-    # --- Modificadores Booleanos (Estilo) ---
+    # --- Modificadores y Fuerzas Independientes por LoRA ---
     is_landscape: bool = Field(default=False)
+
     is_nude: bool = Field(default=False)
+    nude_strength: float = Field(
+        default=VC.MIN_LORA_STRENGTH,
+        ge=VC.MIN_LORA_STRENGTH,
+        le=VC.MAX_LORA_STRENGTH
+    )
+
     has_overweight: bool = Field(default=False)
+    overweight_strength: float = Field(
+        default=VC.MIN_LORA_STRENGTH,
+        ge=VC.MIN_LORA_STRENGTH,
+        le=VC.MAX_LORA_STRENGTH
+    )
+
     overweight_type: str = Field(default=SC.SPACE_BLANK_PLACEHOLDER)
+
     is_mature: bool = Field(default=False)
+    mature_strength: float = Field(
+        default=VC.MIN_LORA_STRENGTH,
+        ge=VC.MIN_LORA_STRENGTH,
+        le=VC.MAX_LORA_STRENGTH
+    )
+
     is_fullbody: bool = Field(default=False)
+    fullbody_strength: float = Field(
+        default=VC.MIN_LORA_STRENGTH,
+        ge=VC.MIN_LORA_STRENGTH,
+        le=VC.MAX_LORA_STRENGTH
+    )
+
     is_heels: bool = Field(default=False)
+    heels_strength: float = Field(
+        default=VC.MIN_LORA_STRENGTH,
+        ge=VC.MIN_LORA_STRENGTH,
+        le=VC.MAX_LORA_STRENGTH
+    )
+
     is_simplebg: bool = Field(default=False)
+    simplebg_strength: float = Field(
+        default=VC.MIN_LORA_STRENGTH,
+        ge=VC.MIN_LORA_STRENGTH,
+        le=VC.MAX_LORA_STRENGTH
+    )
+
     is_retro: bool = Field(default=False)
+    retro_strength: float = Field(
+        default=VC.MIN_LORA_STRENGTH,
+        ge=VC.MIN_LORA_STRENGTH,
+        le=VC.MAX_LORA_STRENGTH
+    )
+
+    fix_hands: bool = Field(default=False)
+    hands_fixer_strength: float = Field(
+        default=VC.MIN_LORA_STRENGTH,
+        ge=VC.MIN_LORA_STRENGTH,
+        le=VC.MAX_LORA_STRENGTH
+    )
 
     # --- Validadores ---
 
@@ -98,3 +148,51 @@ class UpdateImageRequest(BaseModel):
                 )
             )
         return clean_value
+
+    @field_validator(*SC.LORA_STRENGTH_FIELDS)
+    @classmethod
+    def check_lora_strength_range(cls, v: float) -> float:
+        if not (VC.MIN_LORA_STRENGTH <= v <= VC.MAX_LORA_STRENGTH):
+            raise ValueError(
+                EM.INVALID_CFG_RANGE.format(
+                    min=VC.MIN_LORA_STRENGTH,
+                    max=VC.MAX_LORA_STRENGTH,
+                    value=v
+                )
+            )
+        return v
+
+    @field_validator(VC.FIELD_STEPS)
+    @classmethod
+    def check_steps_range(cls, v: int) -> int:
+        if not (VC.MIN_STEPS <= v <= VC.MAX_STEPS):
+            raise ValueError(
+                EM.INVALID_STEPS_RANGE.format(
+                    min=VC.MIN_STEPS,
+                    max=VC.MAX_STEPS,
+                    value=v
+                )
+            )
+        return v
+
+    @field_validator(VC.FIELD_CFG_SCALE)
+    @classmethod
+    def check_cfg_range(cls, v: float) -> float:
+        if not (VC.MIN_CFG_SCALE <= v <= VC.MAX_CFG_SCALE):
+            raise ValueError(
+                EM.INVALID_CFG_RANGE.format(
+                    min=VC.MIN_CFG_SCALE,
+                    max=VC.MAX_CFG_SCALE,
+                    value=v
+                )
+            )
+        return v
+
+    @field_validator(VC.FIELD_SEED)
+    @classmethod
+    def check_seed_range(cls, v: int) -> int:
+        if v < VC.MIN_SEED:
+            raise ValueError(
+                EM.INVALID_SEED_RANGE.format(min=VC.MIN_SEED)
+            )
+        return v

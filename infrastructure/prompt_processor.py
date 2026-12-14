@@ -18,19 +18,21 @@ class PromptProcessor(IPromptProcessor):
         is_fullbody: bool,
         is_heels: bool,
         is_simplebg: bool,
-        is_retro: bool = False
+        is_retro: bool = False,
+        fix_hands: bool = False
     ) -> str:
-        """Pipeline completo con todos los carriles activos."""
+        """Pipeline completo según los modificadores activos."""
         return self._build_ordered_prompt(
-            user_prompt,
-            is_nude,
-            has_overweight,
-            selected_weight_type,
-            is_mature,
-            is_fullbody,
-            is_heels,
-            is_simplebg,
-            is_retro
+            user_prompt=user_prompt,
+            is_nude=is_nude,
+            has_overweight=has_overweight,
+            selected_weight_type=selected_weight_type,
+            is_mature=is_mature,
+            is_fullbody=is_fullbody,
+            is_heels=is_heels,
+            is_simplebg=is_simplebg,
+            is_retro=is_retro,
+            fix_hands=fix_hands
         )
 
     def generate_stress_test_prompts(
@@ -42,7 +44,8 @@ class PromptProcessor(IPromptProcessor):
         is_fullbody: bool,
         is_heels: bool,
         is_simplebg: bool,
-        is_retro: bool = False
+        is_retro: bool = False,
+        fix_hands: bool = False
     ) -> List[str]:
         """Genera variantes de prompt para pruebas de estrés de los LoRAs."""
         stress_prompts: List[str] = []
@@ -50,15 +53,16 @@ class PromptProcessor(IPromptProcessor):
 
         for weight_type in all_weight_types:
             prompt_variant: str = self._build_ordered_prompt(
-                user_prompt,
-                is_nude,
-                has_overweight,
-                weight_type,
-                is_mature,
-                is_fullbody,
-                is_heels,
-                is_simplebg,
-                is_retro
+                user_prompt=user_prompt,
+                is_nude=is_nude,
+                has_overweight=has_overweight,
+                selected_weight_type=weight_type,
+                is_mature=is_mature,
+                is_fullbody=is_fullbody,
+                is_heels=is_heels,
+                is_simplebg=is_simplebg,
+                is_retro=is_retro,
+                fix_hands=fix_hands
             )
             stress_prompts.append(prompt_variant)
 
@@ -74,7 +78,8 @@ class PromptProcessor(IPromptProcessor):
         is_fullbody: bool,
         is_heels: bool,
         is_simplebg: bool,
-        is_retro: bool = False
+        is_retro: bool = False,
+        fix_hands: bool = False
     ) -> str:
         """Motor único de orquestación. Garantiza consistencia total en todos los flujos."""
 
@@ -117,7 +122,8 @@ class PromptProcessor(IPromptProcessor):
             prompt_segments.append(simplebg_prompt)
         if is_retro:
             prompt_segments.extend(retro_style_tws)
-        prompt_segments.extend(hands_fixer_tws)
+        if fix_hands:
+            prompt_segments.extend(hands_fixer_tws)
 
         full_prompt: str = SettingsConstants.PROMPT_SEPARATOR.join(prompt_segments)
         return self._apply_quality_suffix(full_prompt)

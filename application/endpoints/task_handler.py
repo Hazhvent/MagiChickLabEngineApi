@@ -60,7 +60,7 @@ class TaskHandler(BaseApiHandler[Any, Any]):
 
         raw_bytes = await image.read()
         with Image.open(io.BytesIO(raw_bytes)) as pil_img:
-            init_image = pil_img.convert("RGB")
+            init_image = pil_img.convert(SettingsConstants.IMAGE_MODE_RGB)
 
         generator_service = request.app.state.image_generator
         file_manager_service = FileManager()

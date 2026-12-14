@@ -8,7 +8,7 @@ class IEngineBuilder(ABC):
     def build_text_to_image(
         self,
         model_path: str,
-        loras: Optional[List[Dict[str, str]]] = None
+        loras: Optional[List[Dict[str, Any]]] = None
     ) -> Any:
         pass
 
@@ -16,16 +16,7 @@ class IEngineBuilder(ABC):
     def build_image_to_image(
         self,
         model_path: str,
-        loras: Optional[List[Dict[str, str]]] = None
-    ) -> Any:
-        pass
-
-    @abstractmethod
-    def build_image_to_video(
-        self,
-        model_path: str,
-        loras: Optional[List[Dict[str, str]]] = None,
-        shift: float = 10.0
+        loras: Optional[List[Dict[str, Any]]] = None
     ) -> Any:
         pass
 

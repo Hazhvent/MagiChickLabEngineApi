@@ -1,4 +1,4 @@
-from typing import Any, Final, Literal, TypeVar
+from typing import Any, Final, Literal, Tuple, TypeVar
 
 # --- Contratos Genéricos de Aplicación ---
 TRequest = TypeVar("TRequest")
@@ -15,7 +15,7 @@ class SettingsConstants:
     APP_DESCRIPTION: Final[str] = "Motor de generación de personajes de diferentes estilos"
     APP_VERSION: Final[str] = "1.0.0"
     APP_ENTRYPOINT: Final[str] = "main:app"
-    RELOAD_ENABLED: Final[bool] = True
+    RELOAD_ENABLED: Final[bool] = False  # False por defecto para proteger los 8 GB de VRAM
 
     # --- Descripciones de Endpoints (Swagger / OpenAPI) ---
     ENDPOINT_DESC_GENERATE_SINGLE: Final[str] = (
@@ -39,13 +39,14 @@ class SettingsConstants:
         "defaultModelsExpandDepth": SWAGGER_DEFAULT_MODELS_EXPAND_DEPTH
     }
 
-    # --- Mensajes de Log ---
+    # --- Mensajes y Configuración de Log ---
     APP_START_MSG: Final[str] = f"🖌️  {LOGGER_NAME} en línea 📡!"
     DISK_SPACE_LOG_MSG: Final[str] = "💾 Espacio disponible en disco: %s GBytes"
     LOG_FORMAT: Final[str] = "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
     LOG_MESSAGE_VALUE_TEMPLATE: Final[str] = "%s %s"
     LOG_LEVEL_ERROR: Final[str] = "error"
     LOG_LEVEL_INFO: Final[str] = "info"
+    LOG_LEVEL: Final[str] = LOG_LEVEL_INFO
     FILTER_IGNORE: Final[Literal["ignore"]] = "ignore"
 
     # Librerías a silenciar
@@ -64,7 +65,6 @@ class SettingsConstants:
     WARNING_FUTURE: Any = FutureWarning
 
     # --- Configuración de Red ---
-    LOG_LEVEL: Final[str] = "info"
     SERVER_SCHEME: Final[str] = "http"
     SERVER_HOST: Final[str] = "127.0.0.1"
     SERVER_PORT: Final[int] = 8000
@@ -83,23 +83,14 @@ class SettingsConstants:
     SCHEDULER_PREDICTION_TYPE: Final[str] = "epsilon"
     SCHEDULER_STEPS_OFFSET: Final[int] = 1
 
-    # Fuerza de cambio base para el re-renderizado global
-    DEFAULT_DENOISING_STRENGTH: Final[float] = 0.45
-    # Límite mínimo de alteración de píxeles
-    MIN_DENOISING_STRENGTH: Final[float] = 0.0
-    # Límite máximo de alteración de píxeles
-    MAX_DENOISING_STRENGTH: Final[float] = 1.0
-
     # --- Modos del Ciclo de Vida del Pipeline de IA ---
     PIPELINE_TYPE_TXT2IMG: Final[str] = "txt2img"
     PIPELINE_TYPE_IMG2IMG: Final[str] = "img2img"
-    PIPELINE_TYPE_I2V: Final[str] = "i2v"
 
     # --- Extensiones y Formatos ---
     SEARCH_PATTERN: Final[str] = "*.safetensors"
     MODEL_EXTENSION: Final[str] = ".safetensors"
     DEFAULT_IMG_EXTENSION: Final[str] = ".png"
-    DEFAULT_VIDEO_EXTENSION: Final[str] = ".mp4"
     FILE_TIMESTAMP_FORMAT: Final[str] = "%Y%m%d%H%M%S"
 
     # --- Codificación y Formatos Estéticos ---
@@ -107,12 +98,9 @@ class SettingsConstants:
     IMAGE_MODE_RGB: Final[str] = "RGB"
     TEXT_ENCODING_UTF8: Final[str] = "utf-8"
 
-    # --- Prefijos para Nombres de Archivo ---
+    # --- Prefijos para Orientación y Nombres de Archivo ---
     PREFIX_LANDSCAPE: Final[str] = "h"
     PREFIX_PORTRAIT: Final[str] = "v"
-    PREFIX_CFG: Final[str] = "cfg"
-    PREFIX_STEPS: Final[str] = "steps"
-    PREFIX_SEED: Final[str] = "seed"
 
     # --- Conversiones y Precisión ---
     BYTES_TO_GB_DIVISOR: Final[int] = 1024**3
@@ -136,6 +124,27 @@ class SettingsConstants:
     LORA_PATH_KEY: Final[str] = "path"
     LORA_TRIGGER_KEY: Final[str] = "trigger"
     LORA_STRENGTH: Final[str] = "strength"
+
+    # --- Campos de Fuerza Independientes por LoRA ---
+    FIELD_NUDE_STRENGTH: Final[str] = "nude_strength"
+    FIELD_OVERWEIGHT_STRENGTH: Final[str] = "overweight_strength"
+    FIELD_MATURE_STRENGTH: Final[str] = "mature_strength"
+    FIELD_FULLBODY_STRENGTH: Final[str] = "fullbody_strength"
+    FIELD_HEELS_STRENGTH: Final[str] = "heels_strength"
+    FIELD_SIMPLEBG_STRENGTH: Final[str] = "simplebg_strength"
+    FIELD_RETRO_STRENGTH: Final[str] = "retro_strength"
+    FIELD_HANDS_FIXER_STRENGTH: Final[str] = "hands_fixer_strength"
+
+    LORA_STRENGTH_FIELDS: Final[Tuple[str, ...]] = (
+        FIELD_NUDE_STRENGTH,
+        FIELD_OVERWEIGHT_STRENGTH,
+        FIELD_MATURE_STRENGTH,
+        FIELD_FULLBODY_STRENGTH,
+        FIELD_HEELS_STRENGTH,
+        FIELD_SIMPLEBG_STRENGTH,
+        FIELD_RETRO_STRENGTH,
+        FIELD_HANDS_FIXER_STRENGTH,
+    )
 
     # --- Métodos del Ciclo de Vida de Difusores (Cleaners) ---
     LORA_METHOD_UNFUSE: Final[str] = "unfuse_lora"

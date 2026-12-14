@@ -17,14 +17,67 @@ class StyleStressTestRequest(BaseModel):
     is_landscape: bool = Field(default=False)
 
     is_nude: bool = Field(default=False)
-    has_overweight: bool = Field(default=False)
-    overweight_type: str = Field(default=SC.SPACE_BLANK_PLACEHOLDER)
-    is_mature: bool = Field(default=False)
-    is_fullbody: bool = Field(default=False)
-    is_heels: bool = Field(default=False)
-    is_simplebg: bool = Field(default=False)
-    is_retro: bool = Field(default=False)
+    nude_strength: float = Field(
+        default=VC.MIN_LORA_STRENGTH,
+        ge=VC.MIN_LORA_STRENGTH,
+        le=VC.MAX_LORA_STRENGTH,
+    )
 
-    # Reutiliza los validadores de prompt y overweight_type de SingleImageRequest
+    has_overweight: bool = Field(default=False)
+    overweight_strength: float = Field(
+        default=VC.MIN_LORA_STRENGTH,
+        ge=VC.MIN_LORA_STRENGTH,
+        le=VC.MAX_LORA_STRENGTH,
+    )
+
+    overweight_type: str = Field(default=SC.SPACE_BLANK_PLACEHOLDER)
+
+    is_mature: bool = Field(default=False)
+    mature_strength: float = Field(
+        default=VC.MIN_LORA_STRENGTH,
+        ge=VC.MIN_LORA_STRENGTH,
+        le=VC.MAX_LORA_STRENGTH,
+    )
+
+    is_fullbody: bool = Field(default=False)
+    fullbody_strength: float = Field(
+        default=VC.MIN_LORA_STRENGTH,
+        ge=VC.MIN_LORA_STRENGTH,
+        le=VC.MAX_LORA_STRENGTH,
+    )
+
+    is_heels: bool = Field(default=False)
+    heels_strength: float = Field(
+        default=VC.MIN_LORA_STRENGTH,
+        ge=VC.MIN_LORA_STRENGTH,
+        le=VC.MAX_LORA_STRENGTH,
+    )
+
+    is_simplebg: bool = Field(default=False)
+    simplebg_strength: float = Field(
+        default=VC.MIN_LORA_STRENGTH,
+        ge=VC.MIN_LORA_STRENGTH,
+        le=VC.MAX_LORA_STRENGTH,
+    )
+
+    is_retro: bool = Field(default=False)
+    retro_strength: float = Field(
+        default=VC.MIN_LORA_STRENGTH,
+        ge=VC.MIN_LORA_STRENGTH,
+        le=VC.MAX_LORA_STRENGTH,
+    )
+
+    fix_hands: bool = Field(default=False)
+    hands_fixer_strength: float = Field(
+        default=VC.MIN_LORA_STRENGTH,
+        ge=VC.MIN_LORA_STRENGTH,
+        le=VC.MAX_LORA_STRENGTH,
+    )
+
+    # Reutiliza los validadores de SingleImageRequest
     _validate_prompt = SingleImageRequest.validate_prompt
     _validate_overweight_type = SingleImageRequest.validate_overweight_type
+    _check_lora_strength_range = SingleImageRequest.check_lora_strength_range
+    _check_steps_range = SingleImageRequest.check_steps_range
+    _check_cfg_range = SingleImageRequest.check_cfg_range
+    _check_seed_range = SingleImageRequest.check_seed_range

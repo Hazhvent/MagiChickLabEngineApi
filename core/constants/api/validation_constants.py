@@ -17,6 +17,7 @@ class ValidationConstants:
     FIELD_OVERWEIGHT_TYPE_OPTIONS: Final[List[str]] = ["curvy", "chubby", "plump", "big belly"]
     FIELD_LORA_NAME: Final[str] = "name"
     FIELD_LORA_STRENGTH: Final[str] = "strength"
+    FIELD_REQUEST_LORA_STRENGTH: Final[str] = "lora_strength"
     FIELD_SEED: Final[str] = "seed"
     FIELD_STEPS: Final[str] = "steps_quantity"
     FIELD_CFG_SCALE: Final[str] = "cfg_scale"
@@ -28,7 +29,7 @@ class ValidationConstants:
     SAVE_IMAGE_EXTENSION: Final[str] = SC.DEFAULT_IMG_EXTENSION
 
     # --- PLANTILLAS DE CADENAS COMPUESTAS ---
-    RESOURCE_WITH_EXT_TEMPLATE: Final[str] = f"{{name}}{{{SC.MODEL_EXTENSION}}}"
+    RESOURCE_WITH_EXT_TEMPLATE: Final[str] = f"{{name}}{SC.MODEL_EXTENSION}"
     RESOURCE_WITH_EXT_FORMAT: Final[str] = "{name}{ext}"
     OUTPUT_FILENAME_FORMAT: Final[str] = f"{{stem}}{SC.DEFAULT_IMG_EXTENSION}"
 
@@ -48,14 +49,14 @@ class ValidationConstants:
     MAX_DENOISING_STRENGTH: Final[float] = 1.0
     DEFAULT_DENOISING_STRENGTH: Final[float] = 0.55
 
-    MIN_LORA_STRENGTH: Final[float] = 0.0
-    MAX_LORA_STRENGTH: Final[float] = 2.0
-    DEFAULT_LORA_STRENGTH: Final[float] = 0.5
+    # --- LÍMITES Y VALORES DE FUERZA DE LORA ---
+    MIN_LORA_STRENGTH: Final[float] = 0.1
+    MAX_LORA_STRENGTH: Final[float] = 1.0
 
     MIN_STEPS: Final[int] = GenerationParameters.DEFAULT_STEPS
     MAX_STEPS: Final[int] = 40
 
     MIN_CFG_SCALE: Final[float] = GenerationParameters.DEFAULT_CFG_SCALE
-    MAX_CFG_SCALE: Final[float] = 15
+    MAX_CFG_SCALE: Final[float] = 15.0
 
     MIN_SEED: Final[int] = GenerationParameters.DEFAULT_SEED

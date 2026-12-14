@@ -4,9 +4,9 @@ from typing import Any, Dict, List, Optional, Tuple
 from PIL import Image
 import torch
 
-# Interfaces de Infraestructura
+# Constantes, DTOs e Interfaces
 from core.constants.api.settings_constants import SettingsConstants as SC
-from core.constants.task.generation_parameters import GenerationParameters as GP
+from core.constants.api.validation_constants import ValidationConstants as VC
 from core.constants.task.lora_presets import LoraPresets
 from core.dto.generation_task_response import GenerationTaskResponse
 from core.dto.overweight_stress_test_request import OverweightStressTestRequest
@@ -14,6 +14,7 @@ from core.dto.single_image_request import SingleImageRequest
 from core.dto.style_stress_test_request import StyleStressTestRequest
 from core.dto.update_image_request import UpdateImageRequest
 from core.interfaces.i_engine_builder import IEngineBuilder
+from core.interfaces.i_file_manager import IFileManager
 from core.interfaces.i_image_generator import IImageGenerator
 from core.interfaces.i_recipe_manager import IRecipeManager
 from core.utils.helpers import Helpers
@@ -21,15 +22,20 @@ from core.utils.helpers import Helpers
 
 class ImageGenerator(IImageGenerator):
 
-    def __init__(self, engine_builder: IEngineBuilder, recipe_manager: IRecipeManager, file_manager: Any):
-        """Inyecta los servicios requeridos y configura el seguimiento de memoria de la GPU."""
+    def __init__(
+        self,
+        engine_builder: IEngineBuilder,
+        recipe_manager: IRecipeManager,
+        file_manager: IFileManager
+    ):
+        """Inyecta los servicios requeridos y configura el seguimiento de estado en la GPU."""
         self._engine_builder = engine_builder
         self._recipe_manager = recipe_manager
         self._file_manager = file_manager
 
         self._pipe: Any = None
         self._current_model_path: str = SC.SPACE_BLANK_PLACEHOLDER
-        self._current_loras: List[Dict[str, str]] = []
+        self._current_loras: List[Dict[str, Any]] = []
         self._current_pipeline_type: str = SC.SPACE_BLANK_PLACEHOLDER
 
     async def generate(
@@ -37,15 +43,12 @@ class ImageGenerator(IImageGenerator):
         request: SingleImageRequest,
         model_path: str
     ) -> Tuple[GenerationTaskResponse, Any]:
-        """Genera una imagen desde cero resolviendo los LoRAs de manera interna."""
+        """Genera una imagen desde cero resolviendo y fusionando los LoRAs en el builder."""
         start_time = time.time()
         self._clear_cuda_cache()
 
-        resolved_loras_config, adapter_names, adapter_weights = self._resolve_active_loras_from_modifiers(request)
+        resolved_loras_config, adapter_names = self._resolve_active_loras_from_modifiers(request)
         self._manage_engine_lifecycle(model_path, resolved_loras_config, pipeline_type=SC.PIPELINE_TYPE_TXT2IMG)
-
-        if adapter_names:
-            self._pipe.set_adapters(adapter_names, adapter_weights=adapter_weights)
 
         recipe = self._recipe_manager.build_from_single(request)
         generator = torch.Generator(device=str(SC.GPU_CORES)).manual_seed(recipe.seed)
@@ -92,11 +95,8 @@ class ImageGenerator(IImageGenerator):
         if hasattr(source_image, "size") and hasattr(source_image, "resize") and source_image.size != target_size:
             source_image = source_image.resize(target_size, Image.Resampling.LANCZOS)
 
-        resolved_loras_config, adapter_names, adapter_weights = self._resolve_active_loras_from_modifiers(request)
+        resolved_loras_config, adapter_names = self._resolve_active_loras_from_modifiers(request)
         self._manage_engine_lifecycle(model_path, resolved_loras_config, pipeline_type=SC.PIPELINE_TYPE_IMG2IMG)
-
-        if adapter_names:
-            self._pipe.set_adapters(adapter_names, adapter_weights=adapter_weights)
 
         generator = torch.Generator(device=str(SC.GPU_CORES)).manual_seed(recipe.seed)
 
@@ -130,11 +130,21 @@ class ImageGenerator(IImageGenerator):
     ) -> List[Tuple[GenerationTaskResponse, Any]]:
         """
         Ejecuta secuencialmente una ráfaga de recetas de prueba de estrés con el tipo de sobrepeso activo de base.
-        Limpia y monitorea caché de CUDA en cada iteración para blindar los 8 GB de VRAM.
+        Resuelve y construye el motor una sola vez antes del bucle y limpia caché de CUDA en cada iteración.
         """
         recipes = self._recipe_manager.build_stress_test_recipes(request)
         all_weight_types: List[str] = LoraPresets.FIXED_LORAS[LoraPresets.WEIGHTTYPE_FILE_NAME][SC.LORA_TRIGGER_KEY]
         results: List[Tuple[GenerationTaskResponse, Any]] = []
+
+        resolved_loras_config, adapter_names = self._resolve_active_loras_for_overweight_stress(
+            request=request,
+            include_overweight=True
+        )
+        self._manage_engine_lifecycle(
+            model_path=model_path,
+            loras_config=resolved_loras_config,
+            pipeline_type=SC.PIPELINE_TYPE_TXT2IMG
+        )
 
         for index, recipe in enumerate(recipes):
             start_time = time.time()
@@ -145,20 +155,6 @@ class ImageGenerator(IImageGenerator):
                 if index < len(all_weight_types)
                 else SC.SPACE_BLANK_PLACEHOLDER
             )
-
-            resolved_loras_config, adapter_names, adapter_weights = self._resolve_active_loras_for_overweight_stress(
-                request=request,
-                include_overweight=True
-            )
-
-            self._manage_engine_lifecycle(
-                model_path=model_path,
-                loras_config=resolved_loras_config,
-                pipeline_type=SC.PIPELINE_TYPE_TXT2IMG
-            )
-
-            if adapter_names:
-                self._pipe.set_adapters(adapter_names, adapter_weights=adapter_weights)
 
             generator = torch.Generator(device=str(SC.GPU_CORES)).manual_seed(recipe.seed)
 
@@ -199,11 +195,8 @@ class ImageGenerator(IImageGenerator):
         start_time = time.time()
         self._clear_cuda_cache()
 
-        resolved_loras_config, adapter_names, adapter_weights = self._resolve_active_loras_from_modifiers(request)
+        resolved_loras_config, adapter_names = self._resolve_active_loras_from_modifiers(request)
         self._manage_engine_lifecycle(model_path, resolved_loras_config, pipeline_type=SC.PIPELINE_TYPE_TXT2IMG)
-
-        if adapter_names:
-            self._pipe.set_adapters(adapter_names, adapter_weights=adapter_weights)
 
         recipe = self._recipe_manager.build_from_single(request)
         generator = torch.Generator(device=str(SC.GPU_CORES)).manual_seed(recipe.seed)
@@ -254,57 +247,57 @@ class ImageGenerator(IImageGenerator):
         self,
         request: OverweightStressTestRequest,
         include_overweight: bool = True
-    ) -> Tuple[List[Dict[str, str]], List[str], List[float]]:
-        """Resuelve los LoRAs del overweight stress test garantizando que el tipo de sobrepeso y handsFixer vayan incluidos por defecto."""
+    ) -> Tuple[List[Dict[str, Any]], List[str]]:
+        """Resuelve los LoRAs del overweight stress test con su fuerza independiente desde el request."""
         conditions = [
-            (True, LoraPresets.HANDS_FIXER_NAME),
-            (request.is_nude, LoraPresets.NUDE_FILE_NAME),
-            (include_overweight or request.has_overweight, LoraPresets.WEIGHTTYPE_FILE_NAME),
-            (request.is_mature, LoraPresets.MATUREFEMALE_FILE_NAME),
-            (request.is_fullbody, LoraPresets.FULLBODY_FILE_NAME),
-            (request.is_heels, LoraPresets.HEELS_FILE_NAME),
-            (request.is_simplebg, LoraPresets.SIMPLEBG_FILE_NAME),
-            (request.is_retro, LoraPresets.RETRO_STYLE_FILE_NAME)
+            (request.fix_hands, LoraPresets.HANDS_FIXER_NAME, request.hands_fixer_strength),
+            (request.is_nude, LoraPresets.NUDE_FILE_NAME, request.nude_strength),
+            (include_overweight or request.has_overweight, LoraPresets.WEIGHTTYPE_FILE_NAME, request.overweight_strength),
+            (request.is_mature, LoraPresets.MATUREFEMALE_FILE_NAME, request.mature_strength),
+            (request.is_fullbody, LoraPresets.FULLBODY_FILE_NAME, request.fullbody_strength),
+            (request.is_heels, LoraPresets.HEELS_FILE_NAME, request.heels_strength),
+            (request.is_simplebg, LoraPresets.SIMPLEBG_FILE_NAME, request.simplebg_strength),
+            (request.is_retro, LoraPresets.RETRO_STYLE_FILE_NAME, request.retro_strength),
         ]
         return self._process_lora_conditions(conditions)
 
-    def _resolve_active_loras_from_modifiers(self, request: Any) -> Tuple[List[Dict[str, str]], List[str], List[float]]:
-        """Mapea los interruptores de estilo a archivos físicos de LoRA con handsFixer activo por defecto."""
+    def _resolve_active_loras_from_modifiers(self, request: Any) -> Tuple[List[Dict[str, Any]], List[str]]:
+        """Mapea los interruptores de estilo a archivos físicos de LoRA con su fuerza independiente."""
         conditions = [
-            (True, LoraPresets.HANDS_FIXER_NAME),
-            (request.is_nude, LoraPresets.NUDE_FILE_NAME),
-            (request.has_overweight, LoraPresets.WEIGHTTYPE_FILE_NAME),
-            (request.is_mature, LoraPresets.MATUREFEMALE_FILE_NAME),
-            (request.is_fullbody, LoraPresets.FULLBODY_FILE_NAME),
-            (request.is_heels, LoraPresets.HEELS_FILE_NAME),
-            (request.is_simplebg, LoraPresets.SIMPLEBG_FILE_NAME),
-            (request.is_retro, LoraPresets.RETRO_STYLE_FILE_NAME)
+            (request.fix_hands, LoraPresets.HANDS_FIXER_NAME, request.hands_fixer_strength),
+            (request.is_nude, LoraPresets.NUDE_FILE_NAME, request.nude_strength),
+            (request.has_overweight, LoraPresets.WEIGHTTYPE_FILE_NAME, request.overweight_strength),
+            (request.is_mature, LoraPresets.MATUREFEMALE_FILE_NAME, request.mature_strength),
+            (request.is_fullbody, LoraPresets.FULLBODY_FILE_NAME, request.fullbody_strength),
+            (request.is_heels, LoraPresets.HEELS_FILE_NAME, request.heels_strength),
+            (request.is_simplebg, LoraPresets.SIMPLEBG_FILE_NAME, request.simplebg_strength),
+            (request.is_retro, LoraPresets.RETRO_STYLE_FILE_NAME, request.retro_strength),
         ]
         return self._process_lora_conditions(conditions)
 
-    def _process_lora_conditions(self, conditions: List[Tuple[bool, str]]) -> Tuple[List[Dict[str, str]], List[str], List[float]]:
-        """Procesador común que unifica la extracción de rutas físicas y pesos para evitar duplicidad de código."""
-        loras_config: List[Dict[str, str]] = []
+    def _process_lora_conditions(
+        self,
+        conditions: List[Tuple[bool, str, float]]
+    ) -> Tuple[List[Dict[str, Any]], List[str]]:
+        """Procesador común que unifica la extracción de rutas físicas y asigna la fuerza propia de cada LoRA."""
+        loras_config: List[Dict[str, Any]] = []
         adapter_names: List[str] = []
-        adapter_weights: List[float] = []
 
-        for is_active, lora_filename in conditions:
+        for is_active, lora_filename, lora_strength in conditions:
             if is_active:
                 lora_path = self._file_manager.get_resource_path(lora_filename)
                 if not isinstance(lora_path, bool) and lora_path:
                     loras_config.append({
                         SC.LORA_NAME_KEY: str(lora_filename),
-                        SC.LORA_PATH_KEY: str(lora_path)
+                        SC.LORA_PATH_KEY: str(lora_path),
+                        VC.FIELD_LORA_STRENGTH: float(lora_strength)
                     })
-
-                    preset_strength = LoraPresets.FIXED_LORAS[lora_filename][SC.LORA_STRENGTH]
                     adapter_names.append(str(lora_filename))
-                    adapter_weights.append(preset_strength)
 
-        return loras_config, adapter_names, adapter_weights
+        return loras_config, adapter_names
 
-    def _manage_engine_lifecycle(self, model_path: str, loras_config: List[Dict[str, str]], pipeline_type: str) -> None:
-        """Controla la reconstrucción validando transiciones de modelos y tipos de pipeline sin hardcoding."""
+    def _manage_engine_lifecycle(self, model_path: str, loras_config: List[Dict[str, Any]], pipeline_type: str) -> None:
+        """Controla la reconstrucción validando transiciones de modelos, LoRAs (incluyendo pesos) y tipos de pipeline."""
         should_rebuild = (
             self._pipe is None
             or self._current_model_path != model_path

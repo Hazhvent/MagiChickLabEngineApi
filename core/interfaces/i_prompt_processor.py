@@ -16,6 +16,7 @@ class IPromptProcessor(ABC):
         is_heels: bool,
         is_simplebg: bool,
         is_retro: bool = False,
+        fix_hands: bool = False,
     ) -> str:
         pass
 
@@ -30,5 +31,6 @@ class IPromptProcessor(ABC):
         is_heels: bool,
         is_simplebg: bool,
         is_retro: bool = False,
+        fix_hands: bool = False,
     ) -> List[str]:
         pass

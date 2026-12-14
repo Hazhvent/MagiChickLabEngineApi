@@ -43,7 +43,8 @@ class RecipeManager(IRecipeManager):
             is_fullbody=request.is_fullbody,
             is_heels=request.is_heels,
             is_simplebg=request.is_simplebg,
-            is_retro=request.is_retro
+            is_retro=request.is_retro,
+            fix_hands=request.fix_hands
         )
 
         return [
@@ -70,15 +71,16 @@ class RecipeManager(IRecipeManager):
         steps, cfg = self._resolve_numeric_parameters(request.steps_quantity, request.cfg_scale)
 
         full_prompt = self._prompt_processor.generate_single_prompt(
-            request.prompt,
-            request.is_nude,
-            request.has_overweight,
-            request.overweight_type if request.has_overweight else SettingsConstants.SPACE_BLANK_PLACEHOLDER,
-            request.is_mature,
-            request.is_fullbody,
-            request.is_heels,
-            request.is_simplebg,
-            request.is_retro
+            user_prompt=request.prompt,
+            is_nude=request.is_nude,
+            has_overweight=request.has_overweight,
+            selected_weight_type=request.overweight_type if request.has_overweight else SettingsConstants.SPACE_BLANK_PLACEHOLDER,
+            is_mature=request.is_mature,
+            is_fullbody=request.is_fullbody,
+            is_heels=request.is_heels,
+            is_simplebg=request.is_simplebg,
+            is_retro=request.is_retro,
+            fix_hands=request.fix_hands
         )
 
         return GenerationRecipe(
